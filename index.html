@@ -104,9 +104,10 @@
         const errorMessage = document.getElementById('error-message');
         const errorText = document.getElementById('error-text');
 
-        // Configuration for the Imagen API call
+        // Configuration for the Gemini Image API call
+        const modelName = "gemini-2.5-flash-image-preview";
         const apiKey = "AIzaSyBStQlS6FqlSrdqzku_pdvkdPwvpuTPAFs"; // This variable is automatically provided by the environment
-        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-3.0-generate-002:predict?key=${apiKey}`;
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
 
         // --- Helper Functions ---
 
@@ -196,9 +197,15 @@
             generateButton.innerHTML = `<div class="loader ease-linear rounded-full border-2 border-t-2 border-white h-5 w-5 mr-2"></div>Generating...`;
             showLoading();
 
-            const payload = { 
-                instances: [{ prompt: prompt }], 
-                parameters: { "sampleCount": 1 } 
+            const payload = {
+                contents: [{
+                    parts: [{ 
+                        text: `Generate a photorealistic, creative image based on the two-word concept: ${prompt}` 
+                    }]
+                }],
+                generationConfig: {
+                    responseModalities: ['TEXT', 'IMAGE']
+                }
             };
 
             try {
@@ -206,7 +213,8 @@
                 const result = await fetchContentWithBackoff(payload);
                 
                 // 4. Process Response
-                const base64Data = result?.predictions?.[0]?.bytesBase64Encoded;
+                // Extract base64 data from the new structure
+                const base64Data = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
 
                 if (base64Data) {
                     const imageUrl = `data:image/png;base64,${base64Data}`;
